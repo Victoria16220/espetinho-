@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="style.css">
+<title>Espetinho J&F - PDV Profissional</title>
+<style>
+body{ font-family: Arial,sans-serif; background:#2b1b10; color:#fff; margin:0; padding:0;}
+header{ text-align:center; background:#1a0e06; padding:20px; color:#f9b233; font-size:28px; font-weight:bold;}
+main{ display:grid; grid-template-columns:2fr 1fr 1fr; gap:20px; padding:20px;}
+section{ background:#3b2416; padding:15px; border-radius:12px;}
+h2{ color:#f9b233; border-bottom:2px solid #f9b233; padding-bottom:5px; margin-top:0;}
+ul{ list-style:none; padding:0;}
+li{ display:flex; justify-content: space-between; align-items:center; margin:6px 0; font-size:16px;}
+button{ background-color:#f9b233; color:#000; border:none; padding:4px 8px; border-radius:5px; cursor:pointer; font-weight:bold;}
+button:hover{ background-color:#e0a800;}
+.mesa{ display:inline-block; width:50px; height:50px; margin:5px; border-radius:10px; color:white; font-weight:bold; display:flex; justify-content:center; align-items:center; cursor:pointer;}
+.mesa.livre{ background-color:#8BC34A;}
+.mesa.ocupada{ background-color:#f44336;}
+.mesa.finalizada{ background-color:#2196F3;}
+.pdv-item{ display:flex; justify-content:space-between; margin-bottom:5px; }
+.total{ font-weight:bold; margin-top:10px; }
+.remover{ background-color:#f44336; margin-left:10px; }
+.remover:hover{ background-color:#d32f2f; }
+footer{ text-align:center; background:#1a0e06; padding:15px; color:#fff; font-size:14px; }
+.whatsapp{ background:#f9b233; color:#000; padding:10px 15px; border-radius:20px; display:inline-block; margin-top:10px; font-weight:bold; text-decoration:none;}
+#modalPagamento{ display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); justify-content:center; align-items:center;}
+#modalPagamento .modal-content{ background:#3b2416; padding:20px; border-radius:12px; width:300px; text-align:center; color:#fff;}
+#modalPagamento .modal-content button{ margin-top:10px;}
+#filtro{ margin-top:10px; padding:5px; border-radius:5px; border:none; }
+canvas{ background:#fff; border-radius:12px; margin-top:10px;}
+@media(max-width:1024px){ main{ grid-template-columns:1fr; } canvas{ width:100%!important; } }
+</style>
+</head>
+<body>
+
+<header>🍢 Espetinho J & F - PDV Profissional 🍻</header>
+
+<main>
+<section>
+<h2>Porções</h2>
+<ul id="porcoes"></ul>
+
+<h2>Espetinhos</h2>
+<ul id="espetinhos"></ul>
+
+<h2>Bebidas</h2>
+<ul id="bebidas"></ul>
+</section>
+
+<section>
+<h2>Mesas</h2>
+<div id="mesasContainer"></div>
+</section>
+
+<section>
+<h2>Caixa - Mesa <span id="mesaSelecionada">1</span></h2>
+<div id="carrinho"></div>
+<div class="total" id="total">Total da mesa: R$0,00</div>
+<button onclick="finalizarVenda()">Finalizar Venda</button>
+<div style="margin-top:10px;">
+<select id="filtro" onchange="filtrarHistorico()">
+<option value="todas">Todas as vendas</option>
+<option value="Dinheiro">Dinheiro</option>
+<option value="Cartão">Cartão</option>
+<option value="Pix">Pix</option>
+</select>
+<button onclick="exibirHistorico()">Ver Histórico</button>
+<button onclick="exportarPDF()">Exportar PDF</button>
+</div>
+<div class="total" id="totalGeral">Total Geral: R$0,00</div>
+<div class="total" id="caixa">Caixa do dia: R$0,00</div>
+<div class="total" id="vendas">Vendas realizadas: 0</div>
+
+<h2>Gráficos de Vendas</h2>
+<canvas id="graficoPagamentos" width="300" height="200"></canvas>
+<canvas id="graficoMesas" width="300" height="200"></canvas>
+</section>
+</main>
+
+<!-- Modal Forma de Pagamento -->
+<div id="modalPagamento">
+<div class="modal-content">
+<h2>Forma de Pagamento</h2>
+<p id="modalTotal">Total: R$0,00</p>
+<div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+<button onclick="confirmarPagamento('Dinheiro')">Dinheiro</button>
+<button onclick="confirmarPagamento('Cartão')">Cartão</button>
+<button onclick="confirmarPagamento('Pix')">Pix</button>
+<button style="background:#f44336;" onclick="cancelarPagamento()">Cancelar</button>
+</div>
+</div>
+</div>
+
+<footer>
+<p>📍 Travessa Governador Tasso, Jereissati Nº 288</p>
+<a href="https://wa.me/5585987752673" class="whatsapp">📲 Peça já pelo WhatsApp</a>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+// Produtos
+const porcoes=[{nome:"Panelada 500ml",preco:16},{nome:"Caranguejo",preco:8},{nome:"Baião tradicional P",preco:5},{nome:"Baião tradicional M",preco:7},{nome:"Baião tradicional G",preco:9},{nome:"Baião cremoso P",preco:9},{nome:"Baião cremoso M",preco:11},{nome:"Baião cremoso G",preco:13},{nome:"Batata frita c/ cheddar e calabresa",preco:15}];
+const espetinhos=[{nome:"Carne de gado",preco:5},{nome:"Carne de porco",preco:5},{nome:"Frango",preco:5},{nome:"Coração",preco:6},{nome:"Linguíça",preco:7},{nome:"Tripa",preco:6},{nome:"Porco c/ bacon",preco:6},{nome:"Frango c/ bacon",preco:6},{nome:"Asinha de frango",preco:7}];
+const bebidas=[{nome:"Coca-cola 2L",preco:13},{nome:"Coca-cola lata",preco:5},{nome:"Fanta Uva 2L",preco:12.5},{nome:"Fanta Uva lata",preco:5},{nome:"Fanta Laranja 2L",preco:12.5},{nome:"Fanta Laranja lata",preco:5},{nome:"São Geraldo 2L",preco:13},{nome:"São Geraldo lata",preco:5},{nome:"Pepsi 1L",preco:8},{nome:"Sprite 2L",preco:13},{nome:"Sprite lata",preco:5},{nome:"São Geraldo 1L",preco:10},{nome:"Guaraná Antártica lata",preco:5},{nome:"Refrigerante 2L",preco:6},{nome:"Refrigerante 1L",preco:3.5}];
+
+// Mesas, caixa, vendas e histórico
+let mesas=JSON.parse(localStorage.getItem('mesas'))||{}; for(let i=1;i<=10;i++){ if(!mesas[i]) mesas[i]={ocupada:false,pedidos:[]}; }
+let caixa=parseFloat(localStorage.getItem('caixa'))||0;
+let vendas=parseInt(localStorage.getItem('vendas'))||0;
+let historicoVendas=JSON.parse(localStorage.getItem('historicoVendas'))||[];
+let mesaAtual=1;
+let totalVendaAtual=0;
+
+// Preencher produtos
+function preencherLista(listaId,produtos){
+  const ul=document.getElementById(listaId);
+  ul.innerHTML="";
+  produtos.forEach(p=>{
+    const li=document.createElement('li');
+    li.innerHTML=`${p.nome} - R$${p.preco.toFixed(2)} <button onclick="adicionarProduto('${p.nome}',${p.preco})">Adicionar</button>`;
+    ul.appendChild(li);
+  });
+}
+preencherLista('porcoes',porcoes);
+preencherLista('espetinhos',espetinhos);
+preencherLista('bebidas',bebidas);
+
+// Mesas
+const mesasContainer=document.getElementById('mesasContainer');
+for(let i=1;i<=10;i++){
+  const div=document.createElement('div');
+  div.id='mesa'+i; div.className='mesa livre'; div.textContent=i; div.onclick=()=>selecionarMesa(i);
+  mesasContainer.appendChild(div);
+}
+
+// Funções PDV
+function salvarLocalStorage(){
+  localStorage.setItem('mesas',JSON.stringify(mesas));
+  localStorage.setItem('caixa',caixa);
+  localStorage.setItem('vendas',vendas);
+  localStorage.setItem('historicoVendas',JSON.stringify(historicoVendas));
+}
+
+function selecionarMesa(numero){ mesaAtual=numero; document.getElementById('mesaSelecionada').textContent=numero; atualizarCarrinho(); }
+
+function adicionarProduto(nome,preco){ mesas[mesaAtual].pedidos.push({nome,preco}); mesas[mesaAtual].ocupada=true; atualizarMesas(); atualizarCarrinho(); salvarLocalStorage(); }
+
+function removerProduto(index){ mesas[mesaAtual].pedidos.splice(index,1); if(mesas[mesaAtual].pedidos.length===0) mesas[mesaAtual].ocupada=false; atualizarMesas(); atualizarCarrinho(); salvarLocalStorage(); }
+
+function atualizarCarrinho(){
+  const carrinhoDiv=document.getElementById('carrinho'); carrinhoDiv.innerHTML='';
+  let totalMesa=0;
+  mesas[mesaAtual].pedidos.forEach((item,index)=>{
+    totalMesa+=item.preco;
+    const div=document.createElement('div'); div.classList.add('pdv-item');
+    div.innerHTML=`${item.nome} - R$${item.preco.toFixed(2)} <button class="remover" onclick="removerProduto(${index})">Remover</button>`;
+    carrinhoDiv.appendChild(div);
+  });
+  document.getElementById('total').textContent=`Total da mesa: R$${totalMesa.toFixed(2)}`;
+  let totalGeral=0; for(let m in mesas){ mesas[m].pedidos.forEach(p=>totalGeral+=p.preco); }
+  document.getElementById('totalGeral').textContent=`Total Geral: R$${totalGeral.toFixed(2)}`;
+  document.getElementById('caixa').textContent=`Caixa do dia: R$${caixa.toFixed(2)}`;
+  document.getElementById('vendas').textContent=`Vendas realizadas: ${vendas}`;
+  atualizarGraficos();
+}
+
+function atualizarMesas(){ 
+  for(let m in mesas){ 
+    const mesaDiv=document.getElementById('mesa'+m); 
+    if(mesas[m].ocupada) mesaDiv.className='mesa ocupada'; 
+    else mesaDiv.className='mesa livre'; 
+  } 
+}
+
+function finalizarVenda(){ 
+  totalVendaAtual=mesas[mesaAtual].pedidos.reduce((sum,item)=>sum+item.preco,0); 
+  if(totalVendaAtual===0){ alert('Não há pedidos nessa mesa!'); return; } 
+  document.getElementById('modalTotal').textContent=`Total: R$${totalVendaAtual.toFixed(2)}`; 
+  document.getElementById('modalPagamento').style.display='flex'; 
+}
+
+function confirmarPagamento(forma){
+  caixa+=totalVendaAtual; vendas+=1;
+  historicoVendas.push({mesa:mesaAtual,total:totalVendaAtual,formaPagamento:forma,hora:new Date().toLocaleTimeString()});
+  mesas[mesaAtual].pedidos=[]; mesas[mesaAtual].ocupada=false;
+  atualizarMesas(); atualizarCarrinho(); salvarLocalStorage();
+  document.getElementById('modalPagamento').style.display='none';
+  alert(`Venda da mesa ${mesaAtual} concluída!\nTotal: R$${totalVendaAtual.toFixed(2)}\nPagamento: ${forma}`);
+}
+
+function cancelarPagamento(){ document.getElementById('modalPagamento').style.display='none'; }
+
+function exibirHistorico(){
+  let filtro=document.getElementById('filtro').value;
+  let vendasFiltradas=(filtro==="todas")?historicoVendas:historicoVendas.filter(v=>v.formaPagamento===filtro);
+  if(vendasFiltradas.length===0){ alert("Nenhuma venda encontrada."); return; }
+  let mensagem="Histórico de Vendas:\n";
+  vendasFiltradas.forEach((v,i)=>{ mensagem+=`${i+1}) Mesa ${v.mesa} - R$${v.total.toFixed(2)} - ${v.formaPagamento} - ${v.hora}\n`; });
+  alert(mensagem);
+}
+
+function filtrarHistorico(){ exibirHistorico(); }
+
+function exportarPDF(){
+  const { jsPDF } = window.jspdf; const doc=new jsPDF(); let y=10;
+  doc.setFontSize(16); doc.text("Espetinho J&F - Caixa Diário",10,y); y+=10;
+
+  let totalDinheiro=0, totalCartao=0, totalPix=0;
+  historicoVendas.forEach(v=>{ if(v.formaPagamento==="Dinheiro") totalDinheiro+=v.total; else if(v.formaPagamento==="Cartão") totalCartao+=v.total; else if(v.formaPagamento==="Pix") totalPix+=v.total; });
+
+  doc.setFontSize(12);
+  doc.text(`Total Dinheiro: R$${totalDinheiro.toFixed(2)}`,10,y); y+=7;
+  doc.text(`Total Cartão: R$${totalCartao.toFixed(2)}`,10,y); y+=7;
+  doc.text(`Total Pix: R$${totalPix.toFixed(2)}`,10,y); y+=7;
+  doc.text(`Total Geral: R$${(totalDinheiro+totalCartao+totalPix).toFixed(2)}`,10,y); y+=10;
+  doc.text("Histórico de Vendas:",10,y); y+=7;
+  historicoVendas.forEach((v,i)=>{ doc.text(`${i+1}) Mesa ${v.mesa} - R$${v.total.toFixed(2)} - ${v.formaPagamento} - ${v.hora}`,10,y); y+=7; if(y>280){ doc.addPage(); y=10; } });
+  doc.save("caixa_diario.pdf");
+}
+
+// Gráficos
+let graficoPagamentos, graficoMesas;
+function atualizarGraficos(){
+  const ctx1=document.getElementById('graficoPagamentos').getContext('2d');
+  const ctx2=document.getElementById('graficoMesas').getContext('2d');
+
+  const totalDinheiro=historicoVendas.filter(v=>v.formaPagamento==='Dinheiro').reduce((a,b)=>a+b.total,0);
+  const totalCartao=historicoVendas.filter(v=>v.formaPagamento==='Cartão').reduce((a,b)=>a+b.total,0);
+  const totalPix=historicoVendas.filter(v=>v.formaPagamento==='Pix').reduce((a,b)=>a+b.total,0);
+
+  if(graficoPagamentos) graficoPagamentos.destroy();
+  graficoPagamentos=new Chart(ctx1,{
+    type:'pie',
+    data:{ labels:['Dinheiro','Cartão','Pix'], datasets:[{ data:[totalDinheiro,totalCartao,totalPix], backgroundColor:['#8BC34A','#FFC107','#03A9F4'] }] },
+    options:{ responsive:true, plugins:{ legend:{ position:'bottom' } } }
+  });
+
+  const totaisMesas=[];
+  for(let i=1;i<=10;i++){ totaisMesas.push(mesas[i].pedidos.reduce((a,b)=>a+b.preco,0)); }
+
+  if(graficoMesas) graficoMesas.destroy();
+  graficoMesas=new Chart(ctx2,{
+    type:'bar',
+    data:{ labels:['Mesa1','Mesa2','Mesa3','Mesa4','Mesa5','Mesa6','Mesa7','Mesa8','Mesa9','Mesa10'], datasets:[{ label:'Total por Mesa', data:totaisMesas, backgroundColor:'#f9b233' }] },
+    options:{ responsive:true, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true } } }
+  });
+}
+
+// Inicialização
+atualizarMesas(); atualizarCarrinho();
+</script>
+</body>
+</html>

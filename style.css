@@ -1,0 +1,25 @@
+body{ font-family: Arial,sans-serif; background:#2b1b10; color:#fff; margin:0; padding:0;}
+header{ text-align:center; background:#1a0e06; padding:20px; color:#f9b233; font-size:28px; font-weight:bold;}
+main{ display:grid; grid-template-columns:2fr 1fr 1fr; gap:20px; padding:20px;}
+section{ background:#3b2416; padding:15px; border-radius:12px;}
+h2{ color:#f9b233; border-bottom:2px solid #f9b233; padding-bottom:5px; margin-top:0;}
+ul{ list-style:none; padding:0;}
+li{ display:flex; justify-content: space-between; align-items:center; margin:6px 0; font-size:16px;}
+button{ background-color:#f9b233; color:#000; border:none; padding:4px 8px; border-radius:5px; cursor:pointer; font-weight:bold;}
+button:hover{ background-color:#e0a800;}
+.mesa{ display:inline-block; width:50px; height:50px; margin:5px; border-radius:10px; color:white; font-weight:bold; display:flex; justify-content:center; align-items:center; cursor:pointer;}
+.mesa.livre{ background-color:#8BC34A;}
+.mesa.ocupada{ background-color:#f44336;}
+.mesa.finalizada{ background-color:#2196F3;}
+.pdv-item{ display:flex; justify-content:space-between; margin-bottom:5px; }
+.total{ font-weight:bold; margin-top:10px; }
+.remover{ background-color:#f44336; margin-left:10px; }
+.remover:hover{ background-color:#d32f2f; }
+footer{ text-align:center; background:#1a0e06; padding:15px; color:#fff; font-size:14px; }
+.whatsapp{ background:#f9b233; color:#000; padding:10px 15px; border-radius:20px; display:inline-block; margin-top:10px; font-weight:bold; text-decoration:none;}
+#modalPagamento{ display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); justify-content:center; align-items:center;}
+#modalPagamento .modal-content{ background:#3b2416; padding:20px; border-radius:12px; width:300px; text-align:center; color:#fff;}
+#modalPagamento .modal-content button{ margin-top:10px;}
+#filtro{ margin-top:10px; padding:5px; border-radius:5px; border:none; }
+canvas{ background:#fff; border-radius:12px; margin-top:10px;}
+@media(max-width:1024px){ main{ grid-template-columns:1fr; } canvas{ width:100%!important; } }
